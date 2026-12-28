@@ -46,3 +46,16 @@ func test_pitch_is_clamped() -> void:
 	assert_eq(s.rotated(Vector3(0, 10, 0), Vector2(0, 1000)).x, 25.0, "pitch stops at the limit")
 	assert_eq(s.rotated(Vector3(0, 10, 0), Vector2(0, -1000)).x, -25.0, "and at the lower limit")
 	assert_near(s.rotated(Vector3(0, 10, 0), Vector2(100, 0)).y, 10.0 + 100 * s.rotate_speed, 0.001, "yaw is free")
+
+
+func test_cancel_ends_a_running_stroke() -> void:
+	var s := _make()
+	var ended := [0]
+	s.stroke_ended.connect(func() -> void: ended[0] += 1)
+	s.setup(null, null, null)
+	s.begin_gesture(0, true)
+	s.cancel()
+	assert_eq(s.mode, StrokeInput.Mode.NONE, "gesture is over")
+	assert_eq(ended[0], 1, "listeners are told, so the buzz can stop")
+	s.cancel()
+	assert_eq(ended[0], 1, "cancelling with nothing running does nothing")

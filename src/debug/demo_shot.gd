@@ -5,6 +5,7 @@ extends Node
 ## Usage: godot --path . -- --demo-shot=/absolute/path.png [--demo-rotate] [--demo-finish]
 ##   --demo-rotate  also drags on the background to turn the animal
 ##   --demo-finish  keeps stroking until the level completes
+##   --demo-at=N    takes the screenshot after N scripted input steps (mid-stroke)
 
 const WARMUP_FRAMES := 30
 const SETTLE_FRAMES := 12
@@ -12,6 +13,8 @@ const SETTLE_FRAMES := 12
 var _shot_path := ""
 var _steps: Array[Callable] = []
 var _frame := 0
+var _capture_at := -1
+var _done_steps := 0
 
 
 func _ready() -> void:
@@ -24,6 +27,8 @@ func _ready() -> void:
 			rotate = true
 		elif arg == "--demo-finish":
 			finish = true
+		elif arg.begins_with("--demo-at="):
+			_capture_at = int(arg.trim_prefix("--demo-at="))
 	if _shot_path.is_empty():
 		queue_free()
 		return
@@ -31,11 +36,14 @@ func _ready() -> void:
 	if rotate:
 		_add_drag(0, Vector2(0.2, 0.08), Vector2(0.2 + 200.0 / 1080.0, 0.08), 10)
 	if finish:
-		for pass_index in 3:
-			for row in 24:
-				var y := lerpf(0.2, 0.75, row / 23.0)
-				_add_drag(0, Vector2(0.02, y), Vector2(0.98, y), 12)
-			_add_drag(0, Vector2(0.5, 0.05), Vector2(0.5 + 300.0 / 1080.0, 0.05), 6)
+		# Strokes must start on the animal to shave, so sweep outward from its middle,
+		# then turn it and repeat.
+		for turn in 8:
+			for column in 14:
+				var x := lerpf(0.26, 0.76, column / 13.0)
+				_add_drag(0, Vector2(x, 0.52), Vector2(x, 0.30), 8)
+				_add_drag(0, Vector2(x, 0.52), Vector2(x, 0.70), 8)
+			_add_drag(0, Vector2(0.5, 0.05), Vector2(0.5 + 112.5 / 1080.0, 0.05), 5)
 
 
 func _physics_process(_delta: float) -> void:
@@ -44,6 +52,9 @@ func _physics_process(_delta: float) -> void:
 		return
 	if not _steps.is_empty():
 		_steps.pop_front().call()
+		_done_steps += 1
+		if _done_steps == _capture_at:
+			_save_and_quit.call_deferred()
 		return
 	if _frame % SETTLE_FRAMES == 0:
 		_save_and_quit()

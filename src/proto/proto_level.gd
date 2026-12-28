@@ -8,9 +8,13 @@ var pivot: Node3D
 var fur_body: FurBody
 var camera: Camera3D
 var stroke_input: StrokeInput
+var feedback: ClipperFeedback
+var hud: ProtoHud
+var completed := false
 
 
 func _ready() -> void:
+	_add_translations()
 	_build_environment()
 	_build_table()
 	_build_cat()
@@ -19,7 +23,65 @@ func _ready() -> void:
 	stroke_input.name = "StrokeInput"
 	add_child(stroke_input)
 	stroke_input.setup(camera, fur_body, pivot)
+
+	feedback = ClipperFeedback.new()
+	feedback.name = "ClipperFeedback"
+	feedback.fur_color = fur_body.tip_color
+	add_child(feedback)
+	stroke_input.stroke_started.connect(feedback.on_stroke_started)
+	stroke_input.stroke_ended.connect(feedback.on_stroke_ended)
+	stroke_input.moved.connect(feedback.on_moved)
+	stroke_input.shaved.connect(feedback.on_shaved)
+
+	hud = ProtoHud.new()
+	hud.name = "Hud"
+	add_child(hud)
+	hud.again_pressed.connect(_restart)
 	add_child(preload("res://src/debug/demo_shot.gd").new())
+
+
+func _process(_delta: float) -> void:
+	var progress := fur_body.mask.progress()
+	hud.set_progress(progress)
+	if not completed and LevelRules.is_complete(progress):
+		_complete()
+
+
+func _notification(what: int) -> void:
+	# Never leave the clipper buzzing when the app is no longer in front.
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
+		if stroke_input != null:
+			stroke_input.cancel()
+
+
+func _complete() -> void:
+	completed = true
+	stroke_input.cancel()
+	stroke_input.set_process_unhandled_input(false)
+	fur_body.mask.clear_remaining()
+	hud.set_progress(1.0)
+	feedback.celebrate(pivot.global_position, 0.45)
+	Input.vibrate_handheld(60)
+	var bounce := create_tween()
+	bounce.tween_property(pivot, "scale", Vector3(1.12, 0.9, 1.12), 0.12)
+	bounce.tween_property(pivot, "scale", Vector3(0.95, 1.1, 0.95), 0.14)
+	bounce.tween_property(pivot, "scale", Vector3.ONE, 0.18)
+	bounce.tween_callback(func() -> void: hud.show_complete(true))
+
+
+func _restart() -> void:
+	fur_body.mask.reset()
+	hud.show_complete(false)
+	stroke_input.set_process_unhandled_input(true)
+	completed = false
+
+
+func _add_translations() -> void:
+	var turkish := Translation.new()
+	turkish.locale = "tr"
+	turkish.add_message("All clean!", "Tertemiz!")
+	turkish.add_message("Again", "Tekrar")
+	TranslationServer.add_translation(turkish)
 
 
 func _build_environment() -> void:

@@ -57,6 +57,13 @@ func clear_remaining() -> void:
 	_dirty = true
 
 
+## Grows the full coat back.
+func reset() -> void:
+	_data.fill(255)
+	_shaved = 0
+	_dirty = true
+
+
 ## Uploads pending changes to the texture. Call once per frame.
 func flush() -> void:
 	if not _dirty:
