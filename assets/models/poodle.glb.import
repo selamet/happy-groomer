@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://6661tifjcsqf"
-path="res://.godot/imported/proto_cat.glb-a5996f6f27f96a36cc77bac0aca9b901.scn"
+uid="uid://bxpcdp5g7lsm6"
+path="res://.godot/imported/poodle.glb-cc960f6e306615121a6dd87101aa1a21.scn"
 
 [deps]
 
-source_file="res://assets/models/proto_cat.glb"
-dest_files=["res://.godot/imported/proto_cat.glb-a5996f6f27f96a36cc77bac0aca9b901.scn"]
+source_file="res://assets/models/poodle.glb"
+dest_files=["res://.godot/imported/poodle.glb-cc960f6e306615121a6dd87101aa1a21.scn"]
 
 [params]
 

@@ -12,15 +12,15 @@ var _complete: VBoxContainer
 func _ready() -> void:
 	var top := VBoxContainer.new()
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	top.offset_left = 90
-	top.offset_right = -90
-	top.offset_top = 170
+	top.offset_left = 560
+	top.offset_right = -560
+	top.offset_top = 48
 	top.add_theme_constant_override("separation", 16)
 	add_child(top)
 
 	_percent = Label.new()
 	_percent.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_percent.add_theme_font_size_override("font_size", 64)
+	_percent.add_theme_font_size_override("font_size", 52)
 	_percent.add_theme_color_override("font_color", Color(0.35, 0.27, 0.22))
 	top.add_child(_percent)
 
@@ -41,10 +41,10 @@ func _ready() -> void:
 
 	_complete = VBoxContainer.new()
 	_complete.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	_complete.offset_top = -520
-	_complete.offset_bottom = -200
-	_complete.offset_left = 140
-	_complete.offset_right = -140
+	_complete.offset_top = -330
+	_complete.offset_bottom = -60
+	_complete.offset_left = 620
+	_complete.offset_right = -620
 	_complete.add_theme_constant_override("separation", 40)
 	_complete.visible = false
 	add_child(_complete)
@@ -52,13 +52,13 @@ func _ready() -> void:
 	var title := Label.new()
 	title.text = tr("All clean!")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 110)
+	title.add_theme_font_size_override("font_size", 84)
 	title.add_theme_color_override("font_color", Color(0.35, 0.27, 0.22))
 	_complete.add_child(title)
 
 	var again := Button.new()
 	again.text = tr("Again")
-	again.custom_minimum_size = Vector2(0, 150)
+	again.custom_minimum_size = Vector2(0, 120)
 	again.add_theme_font_size_override("font_size", 64)
 	var button_style := StyleBoxFlat.new()
 	button_style.bg_color = Color(0.96, 0.52, 0.45)

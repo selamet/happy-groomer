@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://n6swxl1q5bn2"
-path="res://.godot/imported/phase0-shell-fur.png-f50f3f7827b7fc7b7d583bafac8444b2.ctex"
+uid="uid://grmy777y6lgq"
+path="res://.godot/imported/poodle_Color.jpg-8c83040932ebcaf05cf8d774aba3dd14.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "a3a565237164faca8efd17906436e7ed"
 }
 
 [deps]
 
-source_file="res://docs/screenshots/phase0-shell-fur.png"
-dest_files=["res://.godot/imported/phase0-shell-fur.png-f50f3f7827b7fc7b7d583bafac8444b2.ctex"]
+source_file="res://assets/models/poodle_Color.jpg"
+dest_files=["res://.godot/imported/poodle_Color.jpg-8c83040932ebcaf05cf8d774aba3dd14.ctex"]
 
 [params]
 
@@ -24,7 +27,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

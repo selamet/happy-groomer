@@ -8,14 +8,18 @@ const FUR_SHADER := preload("res://src/grooming/fur_shell.gdshader")
 const BODY_COLLISION_LAYER := 1
 
 @export var mesh: ArrayMesh
+## The animal's coat texture; tints the fur and shows where the coat is cut.
+@export var albedo_texture: Texture2D
 @export var shell_count := 16
-@export var fur_length := 0.12
-@export var short_length := 0.024
-@export var fur_color := Color(0.86, 0.62, 0.36)
-@export var tip_color := Color(0.98, 0.86, 0.66)
+@export var fur_length := 0.065
+## 0 = straight coat, 1 = tight curls.
+@export var curl := 0.0
+@export var short_length := 0.006
+@export var fur_color := Color(1.0, 0.98, 0.96)
+@export var tip_color := Color(1.0, 1.0, 1.0)
 @export var mask_size := 256
 ## How far the touch surface sits outside the skin, so touching the fur itself registers.
-@export var collision_inflate := 0.05
+@export var collision_inflate := 0.04
 
 var mask: ShaveMask
 
@@ -27,6 +31,9 @@ func _ready() -> void:
 	_material = ShaderMaterial.new()
 	_material.shader = FUR_SHADER
 	_material.set_shader_parameter("mask_tex", mask.texture)
+	if albedo_texture != null:
+		_material.set_shader_parameter("albedo_tex", albedo_texture)
+	_material.set_shader_parameter("curl", curl)
 	_material.set_shader_parameter("fur_length", fur_length)
 	_material.set_shader_parameter("short_ratio", short_length / fur_length)
 	_material.set_shader_parameter("fur_color", fur_color)
