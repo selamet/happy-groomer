@@ -47,3 +47,11 @@ func test_half_covered_uv_leaves_rest_uncovered() -> void:
 	assert_true(m.texel_index.size() >= 64, "the used quarter is covered")
 	assert_true(m.texel_index.size() <= 81, "only the used quarter plus a one-texel border")
 	assert_eq(m.countable.count(1), 64, "border texels do not count toward progress")
+
+
+func test_overlap_count_is_zero_for_a_clean_unwrap() -> void:
+	assert_eq(TexelMap.overlap_count(MeshFixtures.quad(Vector3.UP), 16), 0, "one quad, no overlap")
+
+
+func test_overlap_count_finds_shared_uvs() -> void:
+	assert_eq(TexelMap.overlap_count(MeshFixtures.stacked_quads_sharing_uvs(), 16), 256, "every texel claimed twice")
