@@ -60,7 +60,7 @@ func _complete() -> void:
 	completed = true
 	stroke_input.cancel()
 	stroke_input.set_process_unhandled_input(false)
-	fur_body.mask.clear_remaining()
+	fur_body.clear_remaining()
 	hud.set_progress(1.0)
 	feedback.celebrate(pivot.global_position, 0.4)
 	Input.vibrate_handheld(60)
@@ -72,7 +72,7 @@ func _complete() -> void:
 
 
 func _restart() -> void:
-	fur_body.mask.reset()
+	fur_body.reset()
 	hud.show_complete(false)
 	stroke_input.set_process_unhandled_input(true)
 	completed = false
@@ -137,7 +137,6 @@ func _build_dog() -> void:
 	fur_body = FurBody.new()
 	fur_body.name = "FurBody"
 	fur_body.mesh = body.mesh
-	fur_body.curl = 0.8
 	var coat := body.mesh.surface_get_material(0) as BaseMaterial3D
 	if coat != null:
 		fur_body.albedo_texture = coat.albedo_texture

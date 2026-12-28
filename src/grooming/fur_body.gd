@@ -1,8 +1,9 @@
 class_name FurBody
 extends Node3D
-## An animal body covered in shell fur that can be shaved.
+## An animal body covered in fur that can be shaved.
 ##
-## Builds the shell stack, the shave mask and a collision body for the given mesh.
+## Builds the skin, the coat of 3D fur locks, the shave mask and a collision body for the
+## given mesh. Shell fur layers are optional (shell_count) and off by default.
 
 const FUR_SHADER := preload("res://src/grooming/fur_shell.gdshader")
 const BODY_COLLISION_LAYER := 1
@@ -10,7 +11,9 @@ const BODY_COLLISION_LAYER := 1
 @export var mesh: ArrayMesh
 ## The animal's coat texture; tints the fur and shows where the coat is cut.
 @export var albedo_texture: Texture2D
-@export var shell_count := 16
+@export var shell_count := 0
+## Number of 3D fur locks planted on the body; 0 = none.
+@export var tuft_count := 2400
 @export var fur_length := 0.065
 ## 0 = straight coat, 1 = tight curls.
 @export var curl := 0.0
@@ -22,6 +25,7 @@ const BODY_COLLISION_LAYER := 1
 @export var collision_inflate := 0.04
 
 var mask: ShaveMask
+var tufts: TuftCoat
 
 var _material: ShaderMaterial
 
@@ -43,18 +47,53 @@ func _ready() -> void:
 		shell.name = "Skin" if i == 0 else "Shell%d" % i
 		shell.mesh = mesh
 		shell.material_override = _material
-		shell.set_instance_shader_parameter("shell_t", float(i) / float(shell_count))
+		shell.set_instance_shader_parameter("shell_t", float(i) / float(maxi(shell_count, 1)))
 		shell.cast_shadow = (
 			GeometryInstance3D.SHADOW_CASTING_SETTING_ON if i == 0
 			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		)
 		add_child(shell)
+	if tuft_count > 0:
+		tufts = TuftCoat.new()
+		tufts.name = "Tufts"
+		tufts.tuft_count = tuft_count
+		tufts.build(mesh, _coat_image())
+		add_child(tufts)
 	add_child(_build_touch_body())
 
 
 ## Shaves fur around a point given in world space. Returns newly shaved texel count.
 func shave_at(world_position: Vector3, world_radius: float) -> int:
-	return mask.paint(to_local(world_position), world_radius)
+	var local := to_local(world_position)
+	if tufts != null:
+		tufts.cut_at(local, world_radius)
+	return mask.paint(local, world_radius)
+
+
+## Cuts whatever is left of the coat.
+func clear_remaining() -> void:
+	mask.clear_remaining()
+	if tufts != null:
+		tufts.cut_all()
+
+
+## Grows the whole coat back.
+func reset() -> void:
+	mask.reset()
+	if tufts != null:
+		tufts.reset()
+
+
+## The coat texture as a readable image, or null when there is none.
+func _coat_image() -> Image:
+	if albedo_texture == null:
+		return null
+	var image := albedo_texture.get_image()
+	if image == null:
+		return null
+	if image.is_compressed():
+		image.decompress()
+	return image
 
 
 ## Converts a hit on the touch surface to the matching point on the skin.
