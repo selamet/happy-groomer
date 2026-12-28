@@ -15,6 +15,7 @@ import sys
 
 import bmesh
 import bpy
+import numpy
 from mathutils import Matrix, Vector
 
 TARGET_LENGTH = 1.0
@@ -84,6 +85,30 @@ def keep_largest_piece(body):
     return len(sizes) - 1
 
 
+def fill_untextured_patches():
+    """Paints the grey patches the generator left untextured with the average coat colour.
+
+    Dark texels (eyes, nose, shadows) are kept; only light, colourless ones are replaced.
+    """
+    filled = 0
+    for image in bpy.data.images:
+        if image.size[0] == 0:
+            continue
+        pixels = numpy.array(image.pixels[:], dtype=numpy.float32).reshape(-1, 4)
+        rgb = pixels[:, :3]
+        high = rgb.max(axis=1)
+        saturation = (high - rgb.min(axis=1)) / numpy.maximum(high, 1e-5)
+        coat = saturation > 0.3
+        grey = (saturation < 0.16) & (high > 0.3)
+        if not coat.any() or not grey.any():
+            continue
+        rgb[grey] = rgb[coat].mean(axis=0)
+        image.pixels.foreach_set(pixels.ravel())
+        image.pack()
+        filled += int(grey.sum())
+    return filled
+
+
 def bounds(body):
     xs, ys, zs = zip(*[tuple(v.co) for v in body.data.vertices])
     return Vector((min(xs), min(ys), min(zs))), Vector((max(xs), max(ys), max(zs)))
@@ -136,6 +161,7 @@ def main():
     source, output = arguments()
     body = import_body(source)
     stray_pieces = keep_largest_piece(body)
+    filled = fill_untextured_patches()
     normalise(body)
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
@@ -151,8 +177,8 @@ def main():
     except TypeError:
         bpy.ops.export_scene.gltf(**options)
     low, high = bounds(body)
-    print("PREPARED stray_pieces_removed=%d triangles=%d size=%.3f,%.3f,%.3f muzzle=%.3f,%.3f,%.3f -> %s" % (
-        stray_pieces, len(body.data.polygons), high.x - low.x, high.y - low.y, high.z - low.z,
+    print("PREPARED stray_pieces_removed=%d grey_texels_filled=%d triangles=%d size=%.3f,%.3f,%.3f muzzle=%.3f,%.3f,%.3f -> %s" % (
+        stray_pieces, filled, len(body.data.polygons), high.x - low.x, high.y - low.y, high.z - low.z,
         muzzle.x, muzzle.y, muzzle.z, output))
 
 
