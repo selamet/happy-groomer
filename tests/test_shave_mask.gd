@@ -67,3 +67,12 @@ func test_texture_matches_map_size() -> void:
 	# The headless renderer keeps no texture data, so check the image that gets uploaded.
 	assert_eq(mask.to_image().get_pixel(16, 16).r, 0.0, "painted texel in the uploaded image")
 	assert_eq(mask.to_image().get_pixel(0, 0).r, 1.0, "untouched texel in the uploaded image")
+
+
+func test_reset_restores_full_fur() -> void:
+	var mask := _mask()
+	mask.paint(CENTER, 0.2)
+	mask.reset()
+	assert_eq(mask.progress(), 0.0, "progress back to zero")
+	assert_eq(mask.value_at(16 * 32 + 16), 255, "fur is back")
+	assert_true(mask.paint(CENTER, 0.2) > 0, "can be shaved again")
