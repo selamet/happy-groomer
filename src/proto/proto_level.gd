@@ -7,6 +7,7 @@ const PIVOT_HEIGHT := 0.42
 var pivot: Node3D
 var fur_body: FurBody
 var camera: Camera3D
+var stroke_input: StrokeInput
 
 
 func _ready() -> void:
@@ -14,6 +15,10 @@ func _ready() -> void:
 	_build_table()
 	_build_cat()
 	_build_camera()
+	stroke_input = StrokeInput.new()
+	stroke_input.name = "StrokeInput"
+	add_child(stroke_input)
+	stroke_input.setup(camera, fur_body, pivot)
 	add_child(preload("res://src/debug/demo_shot.gd").new())
 
 

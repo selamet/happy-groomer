@@ -3,11 +3,21 @@ extends TestCase
 const CAT_PATH := "res://assets/models/proto_cat.glb"
 
 
+var _root: Node
+
+
+## The Body node of a fresh cat instance; the instance is freed with the test case.
 func _body() -> MeshInstance3D:
 	var scene: PackedScene = load(CAT_PATH)
 	if scene == null:
 		return null
-	return scene.instantiate().find_child("Body") as MeshInstance3D
+	_root = scene.instantiate()
+	return _root.find_child("Body") as MeshInstance3D
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_root):
+		_root.free()
 
 
 func test_cat_mesh_is_usable() -> void:
@@ -39,9 +49,9 @@ func test_cat_has_face_details() -> void:
 	if scene == null:
 		assert_true(false, "cat scene loads")
 		return
-	var root := scene.instantiate()
+	_root = scene.instantiate()
 	for part in ["Eye_L", "Eye_R", "Nose"]:
-		assert_true(root.find_child(part) != null, "%s exists" % part)
+		assert_true(_root.find_child(part) != null, "%s exists" % part)
 
 
 func test_cat_uvs_do_not_overlap() -> void:
