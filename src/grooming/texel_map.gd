@@ -8,6 +8,8 @@ extends RefCounted
 ## Texels facing further down than this (normal.y) cannot be reached and do not count.
 const UNREACHABLE_NORMAL_Y := -0.5
 const CELL_SIZE := 0.05
+## Two triangles writing the same texel from further apart than this overlap in UV space.
+const OVERLAP_DISTANCE := 0.1
 
 var size: int
 ## For each covered texel: y * size + x.
@@ -27,13 +29,7 @@ static func bake(mesh: ArrayMesh, map_size: int, surface: int = 0) -> TexelMap:
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-	var indices: PackedInt32Array = []
-	if arrays[Mesh.ARRAY_INDEX] != null:
-		indices = arrays[Mesh.ARRAY_INDEX]
-	if indices.is_empty():
-		indices.resize(verts.size())
-		for i in verts.size():
-			indices[i] = i
+	var indices := _indices_of(arrays)
 
 	var texel_count := map_size * map_size
 	var dense_pos := PackedVector3Array()
@@ -50,7 +46,8 @@ static func bake(mesh: ArrayMesh, map_size: int, surface: int = 0) -> TexelMap:
 			map_size, dense_pos, state,
 			uvs[ia] * map_size, uvs[ib] * map_size, uvs[ic] * map_size,
 			verts[ia], verts[ib], verts[ic],
-			normals[ia].y, normals[ib].y, normals[ic].y
+			normals[ia].y, normals[ib].y, normals[ic].y,
+			PackedByteArray()
 		)
 
 	_pad_border(map_size, dense_pos, state)
@@ -63,6 +60,45 @@ static func bake(mesh: ArrayMesh, map_size: int, surface: int = 0) -> TexelMap:
 		map.countable.append(1 if state[i] == 1 else 0)
 	map._build_grid()
 	return map
+
+
+## Number of texels claimed by two places on the mesh more than OVERLAP_DISTANCE apart.
+## A usable unwrap has (almost) none: painting one place must not paint another.
+static func overlap_count(mesh: ArrayMesh, map_size: int, surface: int = 0) -> int:
+	var arrays := mesh.surface_get_arrays(surface)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var indices := _indices_of(arrays)
+	var dense_pos := PackedVector3Array()
+	dense_pos.resize(map_size * map_size)
+	var state := PackedByteArray()
+	state.resize(map_size * map_size)
+	var overlap := PackedByteArray()
+	overlap.resize(map_size * map_size)
+	for t in range(0, indices.size(), 3):
+		var ia := indices[t]
+		var ib := indices[t + 1]
+		var ic := indices[t + 2]
+		_rasterize(
+			map_size, dense_pos, state,
+			uvs[ia] * map_size, uvs[ib] * map_size, uvs[ic] * map_size,
+			verts[ia], verts[ib], verts[ic],
+			0.0, 0.0, 0.0,
+			overlap
+		)
+	return overlap.count(1)
+
+
+static func _indices_of(arrays: Array) -> PackedInt32Array:
+	var indices: PackedInt32Array = []
+	if arrays[Mesh.ARRAY_INDEX] != null:
+		indices = arrays[Mesh.ARRAY_INDEX]
+	if indices.is_empty():
+		var count: int = arrays[Mesh.ARRAY_VERTEX].size()
+		indices.resize(count)
+		for i in count:
+			indices[i] = i
+	return indices
 
 
 ## Indices (into texel_index / positions / countable) of texels within radius of center.
@@ -97,7 +133,8 @@ static func _rasterize(
 	map_size: int, dense_pos: PackedVector3Array, state: PackedByteArray,
 	a: Vector2, b: Vector2, c: Vector2,
 	pa: Vector3, pb: Vector3, pc: Vector3,
-	nya: float, nyb: float, nyc: float
+	nya: float, nyb: float, nyc: float,
+	overlap: PackedByteArray
 ) -> void:
 	var area := (b - a).cross(c - a)
 	if is_zero_approx(area):
@@ -116,7 +153,10 @@ static func _rasterize(
 			if wa < EPS or wb < EPS or wc < EPS:
 				continue
 			var i := y * map_size + x
-			dense_pos[i] = pa * wa + pb * wb + pc * wc
+			var pos := pa * wa + pb * wb + pc * wc
+			if not overlap.is_empty() and state[i] != 0 and dense_pos[i].distance_to(pos) > OVERLAP_DISTANCE:
+				overlap[i] = 1
+			dense_pos[i] = pos
 			var ny := nya * wa + nyb * wb + nyc * wc
 			state[i] = 2 if ny < UNREACHABLE_NORMAL_Y else 1
 
