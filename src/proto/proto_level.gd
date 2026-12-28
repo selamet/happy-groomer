@@ -29,10 +29,13 @@ func _ready() -> void:
 	feedback = ClipperFeedback.new()
 	feedback.name = "ClipperFeedback"
 	feedback.fur_color = CLUMP_COLOR
+	feedback.drop_clumps = false
 	add_child(feedback)
 	stroke_input.stroke_started.connect(feedback.on_stroke_started)
 	stroke_input.stroke_ended.connect(feedback.on_stroke_ended)
 	stroke_input.moved.connect(feedback.on_moved)
+	stroke_input.moved.connect(func(point: Vector3, _normal: Vector3) -> void: fur_body.press_at(point, 0.16))
+	stroke_input.stroke_ended.connect(fur_body.release_press)
 	stroke_input.shaved.connect(feedback.on_shaved)
 
 	hud = ProtoHud.new()

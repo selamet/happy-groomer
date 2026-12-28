@@ -13,6 +13,8 @@ const LOADED_HZ := 108.0
 const CUT_HOLD_SECONDS := 0.12
 
 @export var fur_color := Color(0.98, 0.86, 0.66)
+## Off when the coat itself sheds its cut locks.
+@export var drop_clumps := true
 
 var _particles: GPUParticles3D
 var _clipper: Node3D
@@ -72,7 +74,8 @@ func on_shaved(world_position: Vector3, newly_shaved: int) -> void:
 	if count == 0:
 		return
 	_cut_hold = CUT_HOLD_SECONDS
-	_drop_fur(world_position, count)
+	if drop_clumps:
+		_drop_fur(world_position, count)
 	if _haptics.allow(Time.get_ticks_msec()):
 		Input.vibrate_handheld(HAPTIC_PULSE_MS)
 

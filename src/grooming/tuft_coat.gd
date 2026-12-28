@@ -7,18 +7,22 @@ const CELL_SIZE := 0.08
 ## Width a cut lock keeps, as a fraction of its full width.
 const CUT_WIDTH := 0.6
 const STRANDS_PER_TUFT := 4
-const RINGS := 9
-const SIDES := 4
+const RINGS := 8
+const SIDES := 3
 
-@export var tuft_count := 2400
+@export var tuft_count := 5200
 @export var tuft_length := 0.075
-@export var tuft_width := 0.05
+@export var tuft_width := 0.04
 ## Length a cut lock keeps, as a fraction of its full length.
 @export var cut_ratio := 0.1
 @export var planting_seed := 20261228
 
 var _full: Array[Transform3D] = []
+## Indices of the locks the latest cut_at call cut.
+var last_cut := PackedInt32Array()
+
 var _roots := PackedVector3Array()
+var _colors := PackedColorArray()
 var _cut := PackedByteArray()
 var _remaining := 0
 var _grid := {}
@@ -55,6 +59,7 @@ func build(mesh: ArrayMesh, albedo: Image) -> void:
 
 	_full.resize(tuft_count)
 	_roots.resize(tuft_count)
+	_colors.resize(tuft_count)
 	_cut.resize(tuft_count)
 	_grid.clear()
 	for i in tuft_count:
@@ -82,7 +87,8 @@ func build(mesh: ArrayMesh, albedo: Image) -> void:
 				clampi(int(uv.y * albedo.get_height()), 0, albedo.get_height() - 1)
 			)
 		var tone := rng.randf_range(0.86, 1.08)
-		multimesh.set_instance_color(i, Color(color.r * tone, color.g * tone, color.b * tone))
+		_colors[i] = Color(color.r * tone, color.g * tone, color.b * tone)
+		multimesh.set_instance_color(i, _colors[i])
 
 		# Lean each lock a little off the normal and spin it, so the coat is not combed flat.
 		var lean := Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)) * 0.28
@@ -104,6 +110,7 @@ func build(mesh: ArrayMesh, albedo: Image) -> void:
 ## newly cut.
 func cut_at(local_position: Vector3, radius: float) -> int:
 	var newly := 0
+	last_cut.clear()
 	var low := _cell_of(local_position - Vector3.ONE * radius)
 	var high := _cell_of(local_position + Vector3.ONE * radius)
 	for x in range(low.x, high.x + 1):
@@ -115,6 +122,7 @@ func cut_at(local_position: Vector3, radius: float) -> int:
 				for i in _grid[cell]:
 					if _cut[i] == 0 and _roots[i].distance_to(local_position) <= radius:
 						_set_cut(i)
+						last_cut.append(i)
 						newly += 1
 	return newly
 
@@ -143,6 +151,15 @@ func tuft_transform(index: int) -> Transform3D:
 	if _cut[index] == 0:
 		return full
 	return Transform3D(full.basis.scaled_local(Vector3(CUT_WIDTH, cut_ratio, CUT_WIDTH)), full.origin)
+
+
+## Transform of a lock at full length, in local space.
+func full_transform(index: int) -> Transform3D:
+	return _full[index]
+
+
+func color_of(index: int) -> Color:
+	return _colors[index]
 
 
 func root_of(index: int) -> Vector3:
@@ -178,7 +195,7 @@ static func tuft_mesh() -> ArrayMesh:
 			# A loose curl: it coils around its own axis while drifting away from the root.
 			var coil := lerpf(0.1, 0.26, sin(t * PI))
 			var centre := lean * t + Vector3(cos(angle) * coil, t * height, sin(angle) * coil)
-			var thickness := lerpf(0.17, 0.07, t)
+			var thickness := lerpf(0.085, 0.03, t)
 			for s in SIDES:
 				var around := TAU * s / SIDES
 				var out := Vector3(cos(around), 0, sin(around))
