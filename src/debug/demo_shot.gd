@@ -32,18 +32,18 @@ func _ready() -> void:
 	if _shot_path.is_empty():
 		queue_free()
 		return
-	_add_drag(0, Vector2(0.36, 0.47), Vector2(0.70, 0.56), 30)
+	_add_drag(0, Vector2(0.42, 0.50), Vector2(0.58, 0.44), 30)
 	if rotate:
-		_add_drag(0, Vector2(0.2, 0.08), Vector2(0.2 + 200.0 / 1080.0, 0.08), 10)
+		_add_drag(0, Vector2(0.2, 0.08), Vector2(0.2 + 200.0 / 1920.0, 0.08), 10)
 	if finish:
 		# Strokes must start on the animal to shave, so sweep outward from its middle,
 		# then turn it and repeat.
 		for turn in 8:
 			for column in 14:
-				var x := lerpf(0.26, 0.76, column / 13.0)
-				_add_drag(0, Vector2(x, 0.52), Vector2(x, 0.30), 8)
-				_add_drag(0, Vector2(x, 0.52), Vector2(x, 0.70), 8)
-			_add_drag(0, Vector2(0.5, 0.05), Vector2(0.5 + 112.5 / 1080.0, 0.05), 5)
+				var x := lerpf(0.34, 0.66, column / 13.0)
+				_add_drag(0, Vector2(x, 0.50), Vector2(x, 0.16), 8)
+				_add_drag(0, Vector2(x, 0.50), Vector2(x, 0.84), 8)
+			_add_drag(0, Vector2(0.5, 0.05), Vector2(0.5 + 112.5 / 1920.0, 0.05), 5)
 
 
 func _physics_process(_delta: float) -> void:

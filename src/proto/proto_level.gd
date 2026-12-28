@@ -1,8 +1,10 @@
 extends Node3D
-## Phase 0 prototype scene: one stand-in cat on a table, built in code.
+## Prototype scene: the poodle on a grooming table, built in code.
 
-const CAT_SCENE := preload("res://assets/models/proto_cat.glb")
-const PIVOT_HEIGHT := 0.42
+const DOG_SCENE := preload("res://assets/models/poodle.glb")
+const PIVOT_HEIGHT := 0.32
+## Colour of the fur clumps that fall while clipping.
+const CLUMP_COLOR := Color(0.84, 0.62, 0.42)
 
 var pivot: Node3D
 var fur_body: FurBody
@@ -17,7 +19,7 @@ func _ready() -> void:
 	_add_translations()
 	_build_environment()
 	_build_table()
-	_build_cat()
+	_build_dog()
 	_build_camera()
 	stroke_input = StrokeInput.new()
 	stroke_input.name = "StrokeInput"
@@ -26,11 +28,14 @@ func _ready() -> void:
 
 	feedback = ClipperFeedback.new()
 	feedback.name = "ClipperFeedback"
-	feedback.fur_color = fur_body.tip_color
+	feedback.fur_color = CLUMP_COLOR
+	feedback.drop_clumps = false
 	add_child(feedback)
 	stroke_input.stroke_started.connect(feedback.on_stroke_started)
 	stroke_input.stroke_ended.connect(feedback.on_stroke_ended)
 	stroke_input.moved.connect(feedback.on_moved)
+	stroke_input.moved.connect(func(point: Vector3, _normal: Vector3) -> void: fur_body.press_at(point, 0.16))
+	stroke_input.stroke_ended.connect(fur_body.release_press)
 	stroke_input.shaved.connect(feedback.on_shaved)
 
 	hud = ProtoHud.new()
@@ -58,9 +63,9 @@ func _complete() -> void:
 	completed = true
 	stroke_input.cancel()
 	stroke_input.set_process_unhandled_input(false)
-	fur_body.mask.clear_remaining()
+	fur_body.clear_remaining()
 	hud.set_progress(1.0)
-	feedback.celebrate(pivot.global_position, 0.45)
+	feedback.celebrate(pivot.global_position, 0.4)
 	Input.vibrate_handheld(60)
 	var bounce := create_tween()
 	bounce.tween_property(pivot, "scale", Vector3(1.12, 0.9, 1.12), 0.12)
@@ -70,7 +75,7 @@ func _complete() -> void:
 
 
 func _restart() -> void:
-	fur_body.mask.reset()
+	fur_body.reset()
 	hud.show_complete(false)
 	stroke_input.set_process_unhandled_input(true)
 	completed = false
@@ -105,8 +110,8 @@ func _build_environment() -> void:
 
 func _build_table() -> void:
 	var top := CylinderMesh.new()
-	top.top_radius = 0.95
-	top.bottom_radius = 0.95
+	top.top_radius = 0.85
+	top.bottom_radius = 0.85
 	top.height = 0.08
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(0.55, 0.78, 0.80)
@@ -119,22 +124,25 @@ func _build_table() -> void:
 	add_child(table)
 
 
-func _build_cat() -> void:
+func _build_dog() -> void:
 	pivot = Node3D.new()
 	pivot.name = "Pivot"
 	pivot.position = Vector3(0, PIVOT_HEIGHT, 0)
-	pivot.rotation_degrees = Vector3(0, -30, 0)
+	pivot.rotation_degrees = Vector3(0, -35, 0)
 	add_child(pivot)
 
-	var cat := CAT_SCENE.instantiate()
-	cat.name = "Cat"
-	cat.position = Vector3(0, -PIVOT_HEIGHT, 0)
-	pivot.add_child(cat)
+	var dog := DOG_SCENE.instantiate()
+	dog.name = "Dog"
+	dog.position = Vector3(0, -PIVOT_HEIGHT, 0)
+	pivot.add_child(dog)
 
-	var body: MeshInstance3D = cat.find_child("Body")
+	var body: MeshInstance3D = dog.find_child("Body")
 	fur_body = FurBody.new()
 	fur_body.name = "FurBody"
 	fur_body.mesh = body.mesh
+	var coat := body.mesh.surface_get_material(0) as BaseMaterial3D
+	if coat != null:
+		fur_body.albedo_texture = coat.albedo_texture
 	fur_body.transform = body.transform
 	body.get_parent().add_child(fur_body)
 	body.queue_free()
@@ -142,9 +150,9 @@ func _build_cat() -> void:
 
 func _build_camera() -> void:
 	camera = Camera3D.new()
-	camera.keep_aspect = Camera3D.KEEP_WIDTH
+	camera.keep_aspect = Camera3D.KEEP_HEIGHT
 	camera.fov = 30.0
-	camera.position = Vector3(0, 0.95, 3.1)
+	camera.position = Vector3(0, 0.72, 2.35)
 	add_child(camera)
-	camera.look_at(Vector3(0, PIVOT_HEIGHT + 0.05, 0))
+	camera.look_at(Vector3(0, PIVOT_HEIGHT + 0.04, 0))
 	camera.current = true

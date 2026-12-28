@@ -3,8 +3,8 @@ extends Node3D
 ## What the player sees, hears and feels while clipping: falling fur, the clipper
 ## itself, its buzz and haptic pulses.
 
-const MAX_PARTICLES_PER_CUT := 18
-const TEXELS_PER_PARTICLE := 4.0
+const MAX_PARTICLES_PER_CUT := 10
+const TEXELS_PER_PARTICLE := 8.0
 const HAPTIC_INTERVAL_MS := 80
 const HAPTIC_PULSE_MS := 12
 const MIX_RATE := 22050.0
@@ -13,6 +13,8 @@ const LOADED_HZ := 108.0
 const CUT_HOLD_SECONDS := 0.12
 
 @export var fur_color := Color(0.98, 0.86, 0.66)
+## Off when the coat itself sheds its cut locks.
+@export var drop_clumps := true
 
 var _particles: GPUParticles3D
 var _clipper: Node3D
@@ -72,7 +74,8 @@ func on_shaved(world_position: Vector3, newly_shaved: int) -> void:
 	if count == 0:
 		return
 	_cut_hold = CUT_HOLD_SECONDS
-	_drop_fur(world_position, count)
+	if drop_clumps:
+		_drop_fur(world_position, count)
 	if _haptics.allow(Time.get_ticks_msec()):
 		Input.vibrate_handheld(HAPTIC_PULSE_MS)
 
@@ -121,7 +124,7 @@ func _build_particles() -> GPUParticles3D:
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	var clump := QuadMesh.new()
-	clump.size = Vector2(0.03, 0.02)
+	clump.size = Vector2(0.016, 0.011)
 	clump.material = material
 
 	var fade := Gradient.new()
